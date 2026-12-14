@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>Login - Dajtv</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        body, html { margin: 0; padding: 0; height: 100%; background-color: #181828; color: #fff; font-family: Arial, sans-serif; overflow: hidden; }
+
+        /* Fondo de posters con animacion CSS */
+        .carousel-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; z-index: 1; opacity: .6; }
+        .carousel-content { display: flex; flex-wrap: wrap; justify-content: space-around; padding: 20px 0; animation: scrollUp 120s linear infinite; }
+        @keyframes scrollUp { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+        .poster { width: calc(20% - 20px); margin: 10px; position: relative; overflow: hidden; aspect-ratio: 2/3; }
+        .poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+        .content { position: relative; z-index: 2; text-align: center; height: 100vh; display: flex; justify-content: center; align-items: center; flex-direction: column; }
+        .login-box { background-color: rgba(0, 0, 0, 0.75); padding: 20px; border-radius: 10px; width: 300px; }
+        .login-box h1 { font-size: 40px; margin: 0 0 10px; color: #f75c1c; }
+        .login-box h2 { font-size: 18px; margin: 0 0 15px; }
+        .login-box input { width: 90%; padding: 10px; margin-bottom: 10px; border: none; border-radius: 5px; }
+        .login-box button { width: 100%; padding: 10px; background-color: #f75c1c; color: #fff; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; }
+        button:disabled { background-color: #999 !important; cursor: not-allowed; opacity: .7; }
+
+        .spinner { margin: 10px auto; border: 5px solid rgba(255,255,255,0.15); border-top: 5px solid #3498db; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .footer { position: fixed; bottom: 0; left: 0; width: 100%; background-color: rgba(0, 0, 0, 0.7); text-align: center; z-index: 2; font-size: 14px; }
+        .footer p { margin: 8px; }
+
+        @media (max-width: 700px) { .poster { width: calc(33.33% - 20px); } }
+    </style>
+</head>
+<body>
+    <div class="carousel-container">
+        <div class="carousel-content" id="posters"></div>
+    </div>
+
+    <div class="content">
+        <div class="login-box">
+            <h1>Dajtv</h1>
+            <h2>Ingresa tus datos</h2>
+            <form id="login-form">
+                <input type="text" placeholder="Usuario" id="username" name="username" autocomplete="username" required>
+                <input type="password" placeholder="Contraseña" id="password" name="password" autocomplete="current-password" required>
+                <button id="login-btn" type="submit">Ingresar</button>
+            </form>
+            <div id="loading" style="display:none;" class="spinner"></div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>© 2026 Dajtv</p>
+    </div>
+
+<script>
+/* ============ CONFIGURACION ============
+   URL de tu Cloudflare Worker (proxy hacia http://dns.d-kwubs.site:8080).
+   Debe terminar en /player_api.php
+   ======================================= */
+const API = 'https://TU-WORKER.workers.dev/player_api.php';
+const PLAYER_PAGE = 'player.html';
+
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('login-form');
+    const loading = document.getElementById('loading');
+    const loginBtn = document.getElementById('login-btn');
+
+    // Posters de fondo (se duplican para el scroll infinito)
+    const posters = [
+        ['7bQczUMnjz8iwxNP9YrmLkfI8od.jpg','Vengadores: Doomsday'],
+        ['6ihSDJlBNcvoTWzSA0jonZyOXTs.jpg','Clayface'],
+        ['tluwRNA7k0XfTtDkdLYKX1KOSCJ.jpg','Spider-Man: Brand New Day'],
+        ['jIsgnEnvk6JWNkzUBi4pCtXhh5t.jpg','Los juegos del hambre'],
+        ['uj4EuGmFNAc4CHBVEtRZ04MXzka.jpg','Dune: Parte tres'],
+        ['v2NN1TMK3ifuiEyawa3ukkcSOUQ.jpg','Dune: Parte dos'],
+        ['7lwOTxajURKEWO6gI370NTrVdBO.jpg','Proyecto Salvación'],
+        ['2RcxjDykOssx4SfqshewyI9vfSl.jpg','El viaje de Chihiro'],
+        ['pGabanxaE2YvN4jhZuSN3oXO0mi.jpg','2001'],
+        ['jGFqZ4bCAYaNZKHQKBZcTyrH1EV.jpg','The Holiday'],
+        ['5WtOVkLobHRf4RADiRTkF0js7sR.jpg','Love Actually'],
+        ['jTQONM7jt1yv2lL972TtmWO0UIZ.jpg','Shrek'],
+        ['10xtoK2SFv6ADIeWxr3mcrjko72.jpg','Terminator 2'],
+        ['7pFsAaJmiOppVHcldBzg8JKBHwe.jpg','La La Land'],
+        ['63W4MsB8e5whhPNyxhRVTzSsCje.jpg','¡Qué bello es vivir!'],
+        ['anomz7b3GQtHPFH34SODDBBIUad.jpg','Train to Busan'],
+        ['mYvUib00miJWxWkiXhy3QnrCj96.jpg','Amelie'],
+        ['yyoGappf3WxXRrHz23yNbH2MffI.jpg','Rocky'],
+        ['d0ezQ1Jz0lpNsX1skEmIvqRL7mN.jpg','Encanto'],
+        ['2WvrGAnKtHrb20nHLd38RyhIj0Q.jpg','Akira']
+    ];
+    const html = posters.map(([f, t]) =>
+        `<div class="poster"><img src="https://image.tmdb.org/t/p/w500/${f}" alt="${t}" loading="lazy"></div>`
+    ).join('');
+    document.getElementById('posters').innerHTML = html + html;
+
+    // Login contra la API Xtream (via proxy)
+    form.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        loginBtn.disabled = true;
+        loading.style.display = 'block';
+
+        const u = document.getElementById('username').value.trim();
+        const p = document.getElementById('password').value;
+
+        try {
+            const res = await fetch(`${API}?username=${encodeURIComponent(u)}&password=${encodeURIComponent(p)}`);
+            if (!res.ok) throw new Error('El servidor respondió con error ' + res.status);
+
+            const text = await res.text();
+            let data;
+            try { data = JSON.parse(text); }
+            catch { throw new Error('Respuesta inválida del servidor'); }
+
+            if (data.user_info && Number(data.user_info.auth) === 1) {
+                localStorage.setItem('iptv_user', JSON.stringify({ u, p }));
+                window.location.href = PLAYER_PAGE;
+            } else {
+                throw new Error('Usuario o contraseña incorrectos');
+            }
+        } catch (err) {
+            loginBtn.disabled = false;
+            loading.style.display = 'none';
+            console.error('Error:', err);
+
+            Swal.fire({
+                icon: 'error',
+                title: 'No se pudo ingresar',
+                text: err.message,
+                showClass: { popup: 'animate__animated animate__shakeX' },
+                confirmButtonColor: '#d33',
+                confirmButtonText: 'Intentar de nuevo'
+            });
+        }
+    });
+});
+</script>
+</body>
+</html>
