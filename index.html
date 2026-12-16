@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="icon" href="logo.png" type="image/png">
+    <title>DaTV Ultra - Acceso</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body { margin: 0; padding: 0; height: 100%; }
+        body {
+            background: #000; color: #fff; font-family: Roboto, Arial, sans-serif;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Fondo de posters */
+        .bg { position: fixed; inset: 0; overflow: hidden; z-index: 1; }
+        .bg-content { display: flex; flex-wrap: wrap; justify-content: space-around; padding: 20px 0; animation: scrollUp 150s linear infinite; }
+        @keyframes scrollUp { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+        .poster { width: calc(16.66% - 20px); margin: 10px; aspect-ratio: 2/3; overflow: hidden; }
+        .poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .bg::after { content: ''; position: absolute; inset: 0; background: rgba(0, 0, 0, .78); }
+
+        /* Vistas */
+        .view { position: relative; z-index: 2; height: 100vh; height: 100dvh; width: 100%; display: none; }
+        .view.active { display: flex; }
+
+        /* ================= VISTA LOGIN ================= */
+        #view-login { align-items: center; justify-content: center; gap: 60px; padding: 30px 50px; padding-top: calc(30px + env(safe-area-inset-top)); padding-bottom: calc(30px + env(safe-area-inset-bottom)); }
+        .brand { flex: 0 1 540px; text-align: center; }
+        .brand img { width: 100%; max-width: 540px; height: auto; filter: drop-shadow(0 6px 14px rgba(0,0,0,.6)); }
+
+        .panel { flex: 0 1 460px; }
+        .panel h1 { margin: 0 0 24px; font-size: 42px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; text-align: center; color: #fff; }
+
+        .field { display: flex; align-items: center; background: #4f3392; border: 1px solid #8f78d6; margin-bottom: 20px; height: 58px; }
+        .field i.ico { width: 58px; text-align: center; font-size: 24px; flex: none; color: #fff; }
+        .field input {
+            flex: 1; min-width: 0; height: 100%; background: transparent; border: 0; outline: 0;
+            color: #fff; font-size: 22px; padding: 0 12px 0 0;
+            -webkit-appearance: none; appearance: none;
+        }
+        .field input::placeholder { color: #fff; opacity: .95; }
+        .field:focus-within { border-color: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,.35); }
+
+        .pass-row { display: flex; gap: 10px; }
+        .pass-row .field { flex: 1; margin-bottom: 0; }
+        .eye { flex: none; width: 58px; height: 58px; background: #4f3392; border: 1px solid #8f78d6; color: #fff; font-size: 24px; cursor: pointer; }
+        .eye:hover { background: #5e41ac; }
+
+        .btn-enter {
+            width: 100%; height: 58px; margin-top: 22px; background: #c8d832;
+            border: 1px solid #e6f06a; color: #111; font-size: 26px; font-weight: 900;
+            text-transform: uppercase; cursor: pointer;
+            -webkit-appearance: none; appearance: none;
+        }
+        .btn-enter:hover { background: #d6e63f; }
+        .btn-enter:disabled { background: #8a8f55; cursor: not-allowed; opacity: .75; }
+
+        .error-msg {
+            display: none;
+            margin-top: 12px;
+            text-align: center;
+            font-size: 15px;
+            font-weight: 700;
+            color: #ff6b6b;
+            letter-spacing: .3px;
+        }
+        .error-msg.show { display: block; }
+
+        .btn-list {
+            display: flex; align-items: center; justify-content: center; gap: 12px;
+            margin: 34px auto 0; padding: 0 28px; height: 68px;
+            background: #4a9eff; border: 0; border-radius: 6px; color: #111;
+            font-size: 20px; font-weight: 900; text-transform: uppercase; cursor: pointer;
+            -webkit-appearance: none; appearance: none;
+        }
+        .btn-list:hover { background: #66adff; }
+        .btn-list i { font-size: 26px; }
+
+        .spinner { display: none; margin: 18px auto 0; border: 4px solid rgba(255,255,255,.2); border-top: 4px solid #c8d832; border-radius: 50%; width: 36px; height: 36px; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ================= VISTA LISTA DE USUARIOS ================= */
+        #view-users { flex-direction: column; padding: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+        .users-header { display: flex; align-items: center; gap: 24px; padding: 26px 44px; padding-top: calc(26px + env(safe-area-inset-top)); flex: none; }
+        .users-header .logo-sm { height: 70px; width: auto; object-fit: contain; }
+        .users-header h2 { margin: 0; font-size: 38px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; flex: 1; }
+        .btn-back { display: flex; align-items: center; gap: 12px; background: transparent; border: 0; color: #fff; font-size: 22px; font-weight: 900; text-transform: uppercase; cursor: pointer; padding: 8px 12px; }
+        .btn-back:hover { opacity: .85; }
+        .btn-back .plus-circle { width: 52px; height: 52px; border-radius: 50%; background: #fff; color: #000; display: flex; align-items: center; justify-content: center; font-size: 26px; }
+
+        .users-body {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: flex-start;
+            padding: 10px 44px 50px;
+            padding-bottom: calc(50px + env(safe-area-inset-bottom));
+        }
+
+        .users-grid {
+            width: 100%;
+            max-width: 460px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            align-items: flex-start;
+        }
+
+        .user-card {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: #fff;
+            color: #111;
+            border-radius: 8px;
+            padding: 8px 12px 8px 8px;
+            width: 100%;
+            max-width: 400px;
+            cursor: pointer;
+            transition: transform .15s ease, border-color .15s ease;
+            border: 2px solid transparent;
+        }
+        .user-card:hover, .user-card:focus { transform: scale(1.01); border-color: #c8d832; outline: none; }
+
+        .user-card .avatar {
+            width: 52px; height: 52px; background: #d9d9d9; border-radius: 4px;
+            display: flex; align-items: center; justify-content: center; flex: none; overflow: hidden;
+        }
+        .user-card .avatar i { font-size: 32px; color: #6cc091; }
+
+        .user-card .info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+        .user-card .info .u-title { font-size: 16px; font-weight: 800; color: #111; text-transform: uppercase; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .user-card .info .u-sub { font-size: 13px; color: #333; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .user-card .del-btn { background: #f0f0f0; color: #b3261e; border: 0; border-radius: 6px; width: 32px; height: 32px; font-size: 13px; cursor: pointer; flex: none; }
+        .user-card .del-btn:hover { background: #ffd6d6; }
+
+        /* Estado vacío */
+        .empty-state {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: 16px; background: transparent; border: 0; color: #fff; cursor: pointer;
+            padding: 20px 40px; margin: 0 auto;
+        }
+        .empty-state .plus-big {
+            width: 96px; height: 96px; border-radius: 50%; background: #fff; color: #000;
+            display: flex; align-items: center; justify-content: center; font-size: 46px;
+            transition: transform .15s ease;
+        }
+        .empty-state:hover .plus-big,
+        .empty-state:focus .plus-big { transform: scale(1.06); }
+        .empty-state span { font-size: 28px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #fff; }
+
+        /* ================= RESPONSIVE CELULAR ================= */
+        @media (max-width: 900px) {
+            #view-login {
+                flex-direction: column;
+                gap: 24px;
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+                justify-content: flex-start;
+                padding: 24px 16px;
+                padding-top: calc(24px + env(safe-area-inset-top));
+                padding-bottom: calc(24px + env(safe-area-inset-bottom));
+            }
+            .brand { flex: none; width: 78%; max-width: 320px; }
+            .panel { flex: none; width: 100%; max-width: 440px; }
+            .panel h1 { font-size: 26px; margin-bottom: 18px; }
+
+            .field, .eye, .btn-enter { height: 52px; }
+            .field i.ico { width: 48px; font-size: 20px; }
+            .field input { font-size: 18px; padding: 0 10px 0 0; }
+            .eye { width: 52px; font-size: 20px; }
+            .btn-enter { font-size: 22px; margin-top: 16px; }
+
+            .poster { width: calc(33.33% - 20px); }
+            .btn-list { height: 54px; font-size: 16px; margin-top: 24px; padding: 0 20px; }
+            .btn-list i { font-size: 20px; }
+
+            .users-header { padding: 16px 16px; padding-top: calc(16px + env(safe-area-inset-top)); gap: 10px; flex-wrap: wrap; }
+            .users-header .logo-sm { height: 44px; }
+            .users-header h2 { font-size: 22px; }
+            .btn-back { font-size: 15px; gap: 8px; padding: 6px 8px; }
+            .btn-back .plus-circle { width: 38px; height: 38px; font-size: 18px; }
+
+            .users-body { padding: 10px 16px 40px; padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
+            .users-grid { max-width: 100%; }
+            .user-card { padding: 8px 10px; gap: 10px; max-width: 100%; }
+            .user-card .avatar { width: 42px; height: 42px; }
+            .user-card .avatar i { font-size: 24px; }
+            .user-card .info .u-title { font-size: 14px; }
+            .user-card .info .u-sub { font-size: 12px; }
+            .user-card .del-btn { width: 30px; height: 30px; font-size: 12px; }
+
+            .empty-state span { font-size: 20px; }
+            .empty-state .plus-big { width: 76px; height: 76px; font-size: 36px; }
+        }
+
+        @media (max-width: 420px) {
+            .panel h1 { font-size: 22px; }
+            .field, .eye, .btn-enter { height: 48px; }
+            .field input { font-size: 16px; }
+            .btn-enter { font-size: 20px; }
+            .btn-list { height: 50px; font-size: 15px; }
+            .brand { max-width: 260px; }
+        }
+
+        @media (max-height: 520px) and (min-width: 901px) {
+            #view-login { gap: 30px; }
+            .brand { flex: 0 1 460px; }
+            .brand img { max-width: 460px; }
+            .panel h1 { font-size: 30px; margin-bottom: 12px; }
+            .field, .eye, .btn-enter { height: 46px; margin-bottom: 12px; }
+            .pass-row .field { margin-bottom: 0; }
+            .eye { margin-bottom: 0; }
+            .field input { font-size: 19px; }
+            .btn-enter { margin-top: 12px; margin-bottom: 0; font-size: 21px; }
+            .btn-list { margin-top: 18px; height: 52px; font-size: 16px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg"><div class="bg-content" id="posters"></div></div>
+
+    <!-- ================= VISTA 1: LOGIN ================= -->
+    <div class="view active" id="view-login">
+        <div class="brand">
+            <img src="logo.png" alt="DaTV Ultra"
+                 onerror="this.onerror=null; this.src='https://via.placeholder.com/540x210/4f3392/ffffff?text=DaTV+Ultra';">
+        </div>
+
+        <div class="panel">
+            <h1>Detalles de acceso</h1>
+            <form id="login-form" autocomplete="on">
+                <div class="field">
+                    <i class="fas fa-user ico"></i>
+                    <input type="text" id="username" name="username" placeholder="Usuario" autocomplete="username" autocapitalize="off" spellcheck="false" required>
+                </div>
+                <div class="pass-row">
+                    <div class="field">
+                        <i class="fas fa-lock ico"></i>
+                        <input type="password" id="password" name="password" placeholder="Contraseña" autocomplete="current-password" required>
+                    </div>
+                    <button type="button" class="eye" id="toggle-pass" title="Mostrar/ocultar contraseña"><i class="fas fa-eye-slash"></i></button>
+                </div>
+                <button id="login-btn" class="btn-enter" type="submit">Enter</button>
+                <div id="error-msg" class="error-msg"></div>
+            </form>
+            <div id="loading" class="spinner"></div>
+
+            <button type="button" class="btn-list" id="btn-list"><i class="fas fa-users"></i> Lista de usuarios</button>
+        </div>
+    </div>
+
+    <!-- ================= VISTA 2: LISTA DE USUARIOS ================= -->
+    <div class="view" id="view-users">
+        <div class="users-header">
+            <img class="logo-sm" src="logo.png" alt="DaTV Ultra"
+                 onerror="this.onerror=null; this.src='https://via.placeholder.com/160x70/4f3392/ffffff?text=DaTV+Ultra';">
+            <h2>Lista de usuarios</h2>
+            <button type="button" class="btn-back" id="btn-back">
+                <span class="plus-circle"><i class="fas fa-plus"></i></span>
+                <span>Enter</span>
+            </button>
+        </div>
+
+        <div class="users-body" id="users-body"></div>
+    </div>
+
+<script src="config.js"></script>
+<script>
+const API = CONFIG.API;
+const PLAYER_PAGE = 'home.html';
+
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const getUsers = () => { try { return JSON.parse(localStorage.getItem('iptv_users') || '[]'); } catch (e) { return []; } };
+const setUsers = l => localStorage.setItem('iptv_users', JSON.stringify(l));
+
+document.addEventListener('DOMContentLoaded', function () {
+    const viewLogin = document.getElementById('view-login');
+    const viewUsers = document.getElementById('view-users');
+    const usersBody = document.getElementById('users-body');
+    const form = document.getElementById('login-form');
+    const loading = document.getElementById('loading');
+    const loginBtn = document.getElementById('login-btn');
+    const passInput = document.getElementById('password');
+    const userInput = document.getElementById('username');
+    const errorMsg = document.getElementById('error-msg');
+    let errorTimer = null;
+
+    /* Fondo de posters */
+    const posters = [
+        '7bQczUMnjz8iwxNP9YrmLkfI8od','6ihSDJlBNcvoTWzSA0jonZyOXTs','tluwRNA7k0XfTtDkdLYKX1KOSCJ',
+        'jIsgnEnvk6JWNkzUBi4pCtXhh5t','uj4EuGmFNAc4CHBVEtRZ04MXzka','v2NN1TMK3ifuiEyawa3ukkcSOUQ',
+        '7lwOTxajURKEWO6gI370NTrVdBO','2RcxjDykOssx4SfqshewyI9vfSl','pGabanxaE2YvN4jhZuSN3oXO0mi',
+        'jGFqZ4bCAYaNZKHQKBZcTyrH1EV','5WtOVkLobHRf4RADiRTkF0js7sR','jTQONM7jt1yv2lL972TtmWO0UIZ',
+        '10xtoK2SFv6ADIeWxr3mcrjko72','7pFsAaJmiOppVHcldBzg8JKBHwe','63W4MsB8e5whhPNyxhRVTzSsCje',
+        'anomz7b3GQtHPFH34SODDBBIUad','mYvUib00miJWxWkiXhy3QnrCj96','yyoGappf3WxXRrHz23yNbH2MffI',
+        'd0ezQ1Jz0lpNsX1skEmIvqRL7mN','2WvrGAnKtHrb20nHLd38RyhIj0Q','nzL1ySE6vdmR6RxXhE7gLggkp41',
+        '45kRW1xgTq3QrZltL9mY9e9iYkH','fK9jj2umCO52GFFoux8tDdrUipK','6zyZ6cauEgSbfii9I7gOvGNyPGv'
+    ];
+    const html = posters.map(f => `<div class="poster"><img src="https://image.tmdb.org/t/p/w300/${f}.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"></div>`).join('');
+    document.getElementById('posters').innerHTML = html + html;
+
+    /* Ojo contraseña */
+    document.getElementById('toggle-pass').addEventListener('click', function () {
+        const show = passInput.type === 'password';
+        passInput.type = show ? 'text' : 'password';
+        this.innerHTML = `<i class="fas ${show ? 'fa-eye' : 'fa-eye-slash'}"></i>`;
+    });
+
+    /* Cambiar de vista */
+    function showLogin() {
+        viewUsers.classList.remove('active');
+        viewLogin.classList.add('active');
+        userInput.focus();
+    }
+    function showUsers() {
+        renderUsers();
+        viewLogin.classList.remove('active');
+        viewUsers.classList.add('active');
+    }
+
+    document.getElementById('btn-list').addEventListener('click', showUsers);
+    document.getElementById('btn-back').addEventListener('click', showLogin);
+
+    /* Renderizar lista de usuarios */
+    function renderUsers() {
+        const list = getUsers();
+        if (!list.length) {
+            usersBody.innerHTML = `
+                <button type="button" class="empty-state" id="empty-add">
+                    <span class="plus-big"><i class="fas fa-plus"></i></span>
+                    <span>Añadir nuevo usuario</span>
+                </button>`;
+            document.getElementById('empty-add').onclick = function() {
+                showLogin();
+            };
+            return;
+        }
+        usersBody.innerHTML = `
+            <div class="users-grid">
+                ${list.map((x, i) => `
+                    <div class="user-card" tabindex="0" data-i="${i}">
+                        <div class="avatar"><i class="fas fa-user"></i></div>
+                        <div class="info">
+                            <div class="u-title">${esc(x.u)}</div>
+                            <div class="u-sub">Usuario : ${esc(x.p)}</div>
+                        </div>
+                        <button class="del-btn" data-del="${i}" title="Eliminar"><i class="fas fa-trash"></i></button>
+                    </div>
+                `).join('')}
+            </div>`;
+
+        usersBody.querySelectorAll('.user-card').forEach(card => {
+            const i = Number(card.dataset.i);
+            card.onclick = (e) => {
+                if (e.target.closest('.del-btn')) return;
+                const x = getUsers()[i];
+                userInput.value = x.u;
+                passInput.value = x.p;
+                showLogin();
+            };
+            card.onkeydown = (e) => {
+                if (e.key === 'Enter') card.click();
+            };
+        });
+
+        usersBody.querySelectorAll('.del-btn').forEach(btn => {
+            btn.onclick = (e) => {
+                e.stopPropagation();
+                const i = Number(btn.dataset.del);
+                const l = getUsers();
+                l.splice(i, 1);
+                setUsers(l);
+                renderUsers();
+            };
+        });
+    }
+
+    /* Mostrar mensaje pequeño que se borra solo a los 3 segundos */
+    function showError(msg) {
+        clearTimeout(errorTimer);
+        errorMsg.textContent = msg;
+        errorMsg.classList.add('show');
+        errorTimer = setTimeout(() => {
+            errorMsg.classList.remove('show');
+            errorMsg.textContent = '';
+        }, 3000);
+    }
+    function clearError() {
+        clearTimeout(errorTimer);
+        errorMsg.classList.remove('show');
+        errorMsg.textContent = '';
+    }
+
+    /* Al escribir de nuevo, borrar el mensaje de error */
+    userInput.addEventListener('input', clearError);
+    passInput.addEventListener('input', clearError);
+
+    /* Función de login */
+    async function doLogin(u, p) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 10000);
+
+        let res;
+        try {
+            res = await fetch(
+                `${API}?username=${encodeURIComponent(u)}&password=${encodeURIComponent(p)}`,
+                { signal: controller.signal }
+            );
+        } catch (networkErr) {
+            clearTimeout(timer);
+            throw new Error('SERVER');
+        }
+        clearTimeout(timer);
+
+        /* 401 o 403 = credenciales incorrectas */
+        if (res.status === 401 || res.status === 403) {
+            throw new Error('INVALID');
+        }
+
+        /* Cualquier otro código distinto de 200 = error del servidor */
+        if (!res.ok) {
+            throw new Error('SERVER');
+        }
+
+        let data;
+        try {
+            data = JSON.parse(await res.text());
+        } catch {
+            throw new Error('SERVER');
+        }
+
+        if (!data || !data.user_info || Number(data.user_info.auth) !== 1) {
+            throw new Error('INVALID');
+        }
+
+        return data;
+    }
+
+    /* Submit del login */
+    form.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        clearError();
+        loginBtn.disabled = true;
+        loading.style.display = 'block';
+
+        const u = userInput.value.trim();
+        const p = passInput.value;
+
+        try {
+            await doLogin(u, p);
+            localStorage.setItem('iptv_user', JSON.stringify({ u, p }));
+            const list = getUsers().filter(x => x.u !== u);
+            list.unshift({ u, p });
+            setUsers(list.slice(0, 10));
+            window.location.href = PLAYER_PAGE;
+        } catch (err) {
+            loginBtn.disabled = false;
+            loading.style.display = 'none';
+
+            if (err.message === 'INVALID') {
+                showError('Datos incorrectos');
+            } else {
+                showError('Error en el servidor, inténtelo de nuevo más tarde');
+            }
+        }
+    });
+});
+</script>
+</body>
+</html>
