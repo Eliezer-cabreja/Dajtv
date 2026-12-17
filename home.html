@@ -1921,7 +1921,7 @@ function attachVod(video, url) {
     if (note) note.textContent = '';
 
     let triedHls = false, retried = false, timer = null, reason = '';
-    let primera = url, espera = 5000, posicion = 0;
+    let primera = url, espera = 5000, posicion = 0, fallos = 0;
 
     const start = src => {
         clearTimeout(timer);
@@ -1950,12 +1950,14 @@ function attachVod(video, url) {
         if (!retried && !triedHls) {
             retried = true;
             timer = setTimeout(() => { if (video.isConnected) start(url); }, 2000);
-        } else if (!triedHls && ext !== 'm3u8') {
+        } else if (!triedHls && !['mp4', 'm4v', 'mov', 'm3u8'].includes(ext)) {
             triedHls = true;
             start(hlsUrl);
         } else {
-            // Seguir intentando mientras la ventana siga abierta
-            if (note) note.textContent = 'No se pudo cargar el video. Reintentando…';
+            // Seguir intentando mientras la ventana siga abierta.
+            // El mensaje de error sale solo despues de varios fallos seguidos.
+            fallos++;
+            if (note) note.textContent = fallos < 3 ? 'Cargando el video, espera un momento…' : 'No se pudo cargar el video. Reintentando…';
             timer = setTimeout(() => {
                 if (!video.isConnected) return;
                 retried = false;
@@ -1974,6 +1976,7 @@ function attachVod(video, url) {
         clearTimeout(timer);
         if (note) note.textContent = '';
         espera = 5000;
+        fallos = 0;
         if (posicion > 0) video.currentTime = posicion;   // seguir donde se quedo
     });
     video.addEventListener('timeupdate', () => { if (video.currentTime > 0) posicion = video.currentTime; });
