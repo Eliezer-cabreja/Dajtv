@@ -1812,10 +1812,10 @@ function playSeriesEpisode(ep, season, list, index) {
     clearNextEpTimer();
     currentEpisode = { ep, season, list, index };
 
-    const url = `${MEDIA}/series/${encodeURIComponent(U)}/${encodeURIComponent(P)}/${ep.id}.${ep.container_extension || 'mp4'}`;
+    const url = `${CONFIG.BASE}/series/${encodeURIComponent(U)}/${encodeURIComponent(P)}/${ep.id}.${ep.container_extension || 'mp4'}`;
     modal.style.display = 'block';
     body.innerHTML = playerHTML(`${detailSeries.name || 'Serie'} - T${season} E${ep.episode_num || ''}`);
-    attachVod($('#vid'), url);
+    attach($('#vid'), url);
 
     // Cuando termine el video, programar siguiente
     const vid = document.getElementById('vid');
@@ -1912,86 +1912,6 @@ function attach(video, url) {
     }
 }
 
-// Peliculas y series: probar el archivo y, si falla, la version HLS del servidor
-function attachVod(video, url) {
-    const apple = (navigator.vendor || '').startsWith('Apple');
-    const ext = url.split('.').pop().toLowerCase();
-    const hlsUrl = url.replace(/\.[^./]+$/, '.m3u8');
-    const note = body.querySelector('.note');
-    if (note) note.textContent = '';
-
-    let triedHls = false, retried = false, timer = null, reason = '';
-    let primera = url, espera = 5000, posicion = 0, fallos = 0;
-
-    const start = src => {
-        clearTimeout(timer);
-        // Si tarda, solo avisar: no se corta la carga
-        timer = setTimeout(() => {
-            if (video.readyState === 0 && note) note.textContent = 'El video está tardando en cargar, espera un momento…';
-        }, 15000);
-        if (hls) { hls.destroy(); hls = null; }
-        if (src === hlsUrl && !apple && window.Hls && Hls.isSupported()) {
-            hls = new Hls();
-            hls.on(Hls.Events.ERROR, (e, data) => { if (data && data.fatal) fail('sin version HLS'); });
-            hls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
-            hls.loadSource(src);
-            hls.attachMedia(video);
-        } else {
-            video.src = src;
-            video.play().catch(() => {});
-        }
-    };
-
-    const fail = why => {
-        clearTimeout(timer);
-        if (!video.isConnected) return;
-        reason = reason || why;
-        // Un reintento del mismo archivo antes de probar otra cosa
-        if (!retried && !triedHls) {
-            retried = true;
-            timer = setTimeout(() => { if (video.isConnected) start(url); }, 2000);
-        } else if (!triedHls && !['mp4', 'm4v', 'mov', 'm3u8'].includes(ext)) {
-            triedHls = true;
-            start(hlsUrl);
-        } else {
-            // Seguir intentando mientras la ventana siga abierta.
-            // El mensaje de error sale solo despues de varios fallos seguidos.
-            fallos++;
-            if (note) note.textContent = fallos < 3 ? 'Cargando el video, espera un momento…' : 'No se pudo cargar el video. Reintentando…';
-            timer = setTimeout(() => {
-                if (!video.isConnected) return;
-                retried = false;
-                triedHls = primera === hlsUrl;
-                start(primera);
-            }, espera);
-            espera = Math.min(espera * 2, 30000);
-        }
-    };
-
-    video.addEventListener('error', () => {
-        const code = video.error ? video.error.code : 0;
-        fail(code === 2 ? 'error de red' : code === 3 ? 'codec no compatible' : code === 4 ? 'formato o servidor no compatible' : 'error ' + code);
-    });
-    video.addEventListener('loadedmetadata', () => {
-        clearTimeout(timer);
-        if (note) note.textContent = '';
-        espera = 5000;
-        fallos = 0;
-        if (posicion > 0) video.currentTime = posicion;   // seguir donde se quedo
-    });
-    video.addEventListener('timeupdate', () => { if (video.currentTime > 0) posicion = video.currentTime; });
-
-    // Safari no reproduce .mkv ni .avi: ir directo a la version HLS
-    if (apple && !['mp4', 'm4v', 'mov', 'm3u8'].includes(ext)) {
-        triedHls = true;
-        reason = 'Safari no admite este formato';
-        primera = hlsUrl;
-        start(hlsUrl);
-    } else {
-        start(url);
-    }
-}
-
 function playerHTML(title, extra = '') {
     return `<h3>${esc(title)}</h3><video id="vid" controls autoplay playsinline webkit-playsinline></video>${extra}
             <div class="note"></div>`;
@@ -2003,9 +1923,9 @@ async function openItem(type, id) {
     try {
         if (type === 'movie') {
             const m = (await getMovies()).find(x => String(x.stream_id) === String(id));
-            const url = `${MEDIA}/movie/${encodeURIComponent(U)}/${encodeURIComponent(P)}/${m.stream_id}.${m.container_extension || 'mp4'}`;
+            const url = `${CONFIG.BASE}/movie/${encodeURIComponent(U)}/${encodeURIComponent(P)}/${m.stream_id}.${m.container_extension || 'mp4'}`;
             body.innerHTML = playerHTML(m.name);
-            attachVod($('#vid'), url);
+            attach($('#vid'), url);
         } else if (type === 'live') {
             const c = (await getLive()).find(x => String(x.stream_id) === String(id));
             const url = `${MEDIA}/live/${encodeURIComponent(U)}/${encodeURIComponent(P)}/${c.stream_id}.m3u8`;
