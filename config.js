@@ -5,6 +5,6 @@
      ejemplo: 'https://dajtv-api.tuusuario.workers.dev'
 */
 const CONFIG = {
-    BASE: 'https://purple-sun-3761.cabrejaeliezer274.workers.dev',
+    BASE: 'https://dns.ruta5.xyz:8443',
     get API() { return this.BASE + '/player_api.php'; }
 };
