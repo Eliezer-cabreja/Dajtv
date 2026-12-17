@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>DaTV</title>
+<title>DaTV Ultra</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
 <style>
@@ -831,6 +831,8 @@ async function route() {
     $('#view-series').classList.remove('active');
     $('#movie-detail').classList.remove('active');
     $('#series-detail').classList.remove('active');
+
+    if (v !== 'tv') resetTvPlayer();
 
     if (v === 'tv') {
         $('#view-tv').classList.add('active');
@@ -1815,6 +1817,7 @@ function closeModal() {
     modal.style.display = 'none';
 }
 $('#modal-close').onclick = closeModal;
+window.addEventListener('hashchange', closeModal);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 
 function attach(video, url) {
@@ -1871,7 +1874,7 @@ function attachVod(video, url) {
             triedHls = true;
             start(hlsUrl);
         } else if (note) {
-            note.textContent = `No se pudo cargar el video (formato .${ext}, ${reason}).`;
+            note.textContent = 'No se pudo cargar el video.';
         }
     };
 
@@ -1896,7 +1899,7 @@ function attachVod(video, url) {
 
 function playerHTML(title, extra = '') {
     return `<h3>${esc(title)}</h3><video id="vid" controls autoplay playsinline webkit-playsinline></video>${extra}
-            <div class="note">Si no carga, el formato del video puede no ser compatible con el navegador (algunos .mkv).</div>`;
+            <div class="note"></div>`;
 }
 
 async function openItem(type, id) {
