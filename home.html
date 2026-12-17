@@ -511,6 +511,17 @@
         /* Sin la X de volver al inicio: se usa el menu */
         #mv-close, #sr-close { display: none; }
     }
+
+    /* ===== LOGO MAS GRANDE ===== */
+    .sidebar .logo { height: 112px; }
+    .sidebar.expanded .logo img { max-width: 175px; max-height: 100px; }
+    .tv-top .tv-logo, .mv-top .mv-logo, .md-top .md-logo { height: 80px; }
+
+    @media (max-width: 900px) {
+        .sidebar .logo { height: 96px; }
+        .sidebar .logo img, .sidebar.expanded .logo img { max-width: 210px; max-height: 80px; }
+        .tv-top .tv-logo, .mv-top .mv-logo, .md-top .md-logo { height: 54px; }
+    }
 </style>
 </head>
 <body>
